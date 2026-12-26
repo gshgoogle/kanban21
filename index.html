@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT PMO Kanban (Demo)</title>
+<link rel="icon" href="data:,">
+<style>
+/* ===== Palette and spacing scale ===== */
+:root {
+  --navy: #0b2a4a;
+  --blue: #1565c0;
+  --blue-dark: #0d4a8f;
+  --blue-light: #e3eefb;
+  --bg: #f3f6fa;
+  --surface: #ffffff;
+  --text: #16263a;
+  --muted: #526275;
+  --border: #c9d4e2;
+  --red: #b3261e;
+  --red-light: #fdecea;
+  --amber: #b26a00;
+  --amber-light: #fff3dc;
+  --grey: #6b7a8c;
+  --grey-light: #eceff3;
+  --green: #1b6e3c;
+  --focus: #ff9f1c;
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --radius: 8px;
+}
+
+/* ===== Base ===== */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  background: var(--bg);
+  color: var(--text);
+}
+h1, h2, h3, p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: progress; opacity: 0.65; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: var(--s2) var(--s3);
+}
+.btn:hover { background: var(--blue-light); }
+.btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+.btn-primary:hover { background: var(--blue-dark); }
+.btn-small { padding: var(--s1) var(--s2); font-size: 0.8125rem; }
+
+/* ===== Header and summary strip ===== */
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s5);
+  padding: var(--s3) var(--s5);
+  background: var(--navy);
+  color: #fff;
+}
+.wordmark { font-size: 1.25rem; letter-spacing: 0.04em; }
+.summary { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; list-style: none; flex: 1; }
+.summary li { background: rgba(255, 255, 255, 0.12); border-radius: 999px; padding: var(--s1) var(--s3); font-size: 0.8125rem; }
+.summary li.alert { background: var(--red); }
+.demo-note { padding: var(--s2) var(--s5); background: var(--blue-light); font-size: 0.8125rem; }
+
+/* ===== Layout ===== */
+main { display: grid; gap: var(--s4); padding: var(--s4) var(--s5); align-items: start; }
+.workspace { display: grid; gap: var(--s4); min-width: 0; }
+
+/* ===== Add Task panel ===== */
+.panel, .filters {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--s4);
+}
+.panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--s3); }
+.panel h2 { font-size: 1.0625rem; }
+.field { display: grid; gap: var(--s1); margin-bottom: var(--s3); }
+.field label { font-weight: 600; font-size: 0.8125rem; }
+input, select, textarea {
+  width: 100%;
+  padding: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+textarea { resize: vertical; min-height: 4.5rem; }
+[aria-invalid="true"] { border-color: var(--red); }
+.error { color: var(--red); font-size: 0.8125rem; }
+.error:empty { display: none; }
+.panel .btn-primary { width: 100%; }
+
+/* ===== Filter bar ===== */
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s3); }
+.filters .field { margin: 0; flex: 1 1 11rem; }
+.filter-status { flex-basis: 100%; font-size: 0.8125rem; color: var(--muted); }
+.filter-status:empty { display: none; }
+
+/* ===== Board and columns ===== */
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); align-items: stretch; }
+.column {
+  display: flex;
+  flex-direction: column;
+  background: var(--grey-light);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  padding: var(--s2);
+  min-height: 12rem;
+}
+.column.drop-target { border-color: var(--blue); border-style: dashed; background: var(--blue-light); }
+.column-head { display: flex; justify-content: space-between; align-items: center; padding: var(--s1) var(--s1) var(--s2); }
+.column-head h2 { font-size: 0.9375rem; }
+.badge-count { background: var(--navy); color: #fff; border-radius: 999px; min-width: 1.75rem; text-align: center; padding: 0 var(--s2); font-size: 0.8125rem; }
+.card-list { display: grid; gap: var(--s2); align-content: start; flex: 1; margin: 0; padding: 0; list-style: none; }
+.empty { color: var(--muted); font-size: 0.8125rem; text-align: center; padding: var(--s4) var(--s2); }
+
+/* ===== Cards ===== */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--grey);
+  border-radius: var(--radius);
+  padding: var(--s3);
+  cursor: grab;
+  overflow-wrap: anywhere;
+}
+.card.dragging { opacity: 0.45; }
+.card.priority-critical { border-left-color: var(--red); }
+.card.priority-high { border-left-color: var(--amber); }
+.card.priority-medium { border-left-color: var(--blue); }
+.card.priority-low { border-left-color: var(--grey); }
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); }
+.task-id { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+.icon-btn { border: 0; background: none; border-radius: 6px; font-size: 1.25rem; line-height: 1; padding: var(--s1) var(--s2); color: var(--muted); }
+.icon-btn:hover { background: var(--red-light); color: var(--red); }
+.card h3 { font-size: 0.9375rem; margin: var(--s1) 0 var(--s2); }
+.meta { font-size: 0.8125rem; color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: var(--s1); margin: var(--s2) 0; }
+.pill, .tag, .overdue { font-size: 0.75rem; border-radius: 999px; padding: 0 var(--s2); border: 1px solid transparent; }
+.pill { font-weight: 700; }
+.priority-critical .pill { background: var(--red-light); color: var(--red); }
+.priority-high .pill { background: var(--amber-light); color: #7a4800; }
+.priority-medium .pill { background: var(--blue-light); color: var(--blue-dark); }
+.priority-low .pill { background: var(--grey-light); color: #3f4b59; }
+.tag { border-color: var(--border); }
+.overdue { border-color: var(--red); color: var(--red); background: var(--red-light); font-weight: 600; }
+.card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin-top: var(--s2); }
+.move-menu, .confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin-top: var(--s2); padding: var(--s2); border-radius: 6px; }
+.move-menu { background: var(--blue-light); }
+.confirm { background: var(--red-light); }
+
+/* ===== Toasts ===== */
+.toasts { position: fixed; right: var(--s4); bottom: var(--s4); display: grid; gap: var(--s2); max-width: min(22rem, calc(100vw - 2rem)); z-index: 10; }
+.toast { padding: var(--s3) var(--s4); border-radius: var(--radius); color: #fff; background: var(--green); box-shadow: 0 4px 14px rgba(11, 42, 74, 0.3); }
+.toast.warning { background: #7a4800; }
+
+/* ===== Responsive ===== */
+@media (min-width: 1100px) {
+  main.form-open { grid-template-columns: 19rem minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .column { min-height: 0; }
+  main { padding: var(--s3); }
+  .app-header, .demo-note { padding-left: var(--s3); padding-right: var(--s3); }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Header: wordmark, live summary, add button ===== -->
+<header class="app-header">
+  <h1 class="wordmark">IT PMO</h1>
+  <ul class="summary" id="summary" aria-label="Task summary"></ul>
+  <button type="button" class="btn btn-primary" id="toggle-form" aria-expanded="false" aria-controls="task-panel">+ Add Task</button>
+</header>
+
+<p class="demo-note">Internal demo and training tool. The board resets to sample data on refresh. Do not enter real internal information.</p>
+
+<main id="layout">
+  <!-- ===== Add Task form ===== -->
+  <section class="panel" id="task-panel" aria-labelledby="form-title" hidden>
+    <div class="panel-head">
+      <h2 id="form-title">Add Task</h2>
+      <button type="button" class="icon-btn" id="close-form" aria-label="Close add task form">&times;</button>
+    </div>
+    <form id="task-form" novalidate>
+      <div class="field">
+        <label for="f-title">Task Title *</label>
+        <input id="f-title" name="title" type="text" maxlength="80" required aria-describedby="e-title">
+        <p class="error" id="e-title"></p>
+      </div>
+      <div class="field">
+        <label for="f-description">Description</label>
+        <textarea id="f-description" name="description" maxlength="500" aria-describedby="e-description"></textarea>
+        <p class="error" id="e-description"></p>
+      </div>
+      <div class="field">
+        <label for="f-project">Project / Workstream</label>
+        <select id="f-project" name="project"></select>
+      </div>
+      <div class="field">
+        <label for="f-category">Category</label>
+        <select id="f-category" name="category"></select>
+      </div>
+      <div class="field">
+        <label for="f-assignee">Assignee *</label>
+        <input id="f-assignee" name="assignee" type="text" required aria-describedby="e-assignee">
+        <p class="error" id="e-assignee"></p>
+      </div>
+      <div class="field">
+        <label for="f-priority">Priority</label>
+        <select id="f-priority" name="priority"></select>
+      </div>
+      <div class="field">
+        <label for="f-dueDate">Due Date *</label>
+        <input id="f-dueDate" name="dueDate" type="date" required aria-describedby="e-dueDate">
+        <p class="error" id="e-dueDate"></p>
+      </div>
+      <div class="field">
+        <label for="f-status">Status</label>
+        <select id="f-status" name="status"></select>
+      </div>
+      <button type="submit" class="btn btn-primary" id="submit-btn">Add Task</button>
+    </form>
+  </section>
+
+  <div class="workspace">
+    <!-- ===== Filter bar ===== -->
+    <section class="filters" aria-label="Filters">
+      <div class="field">
+        <label for="filter-project">Project</label>
+        <select id="filter-project"></select>
+      </div>
+      <div class="field">
+        <label for="filter-assignee">Assignee contains</label>
+        <input id="filter-assignee" type="search" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="filter-priority">Priority</label>
+        <select id="filter-priority"></select>
+      </div>
+      <button type="button" class="btn" id="clear-filters">Clear filters</button>
+      <p class="filter-status" id="filter-status" role="status"></p>
+    </section>
+
+    <!-- ===== Kanban board ===== -->
+    <section class="board" id="board" aria-label="Kanban board"></section>
+  </div>
+</main>
+
+<!-- Toasts and screen-reader announcements -->
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<p class="sr-only" id="announcer" aria-live="polite"></p>
+
+<!--
+  FormSubmit needs a one-time activation: the first submission sends a confirmation email
+  to the address in FORMSUBMIT_ENDPOINT (top of the script below), and submissions only
+  deliver after the link in that email is clicked.
+-->
+<script>
+"use strict";
+
+/* ===== CONFIG: change the email address here ===== */
+/* See the FormSubmit activation note in the HTML comment above this script. */
+const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/YOUR_EMAIL@example.com";
+const ID_PREFIX = "ITPM-";
+const REQUEST_TIMEOUT_MS = 10000;
+
+/* ===== Constants ===== */
+const STATUSES = ["Backlog", "In Progress", "Blocked", "Done"];
+const PRIORITIES = ["Critical", "High", "Medium", "Low"];
+const PROJECTS = ["Core Banking Upgrade", "Digital Channels", "Cybersecurity Uplift", "Data & Analytics", "Infrastructure & Cloud", "Vendor Management"];
+const CATEGORIES = ["Application Development", "Infrastructure", "Cybersecurity", "Data", "Compliance", "Vendor"];
+
+/* ===== State: the single source of truth (memory only) ===== */
+const state = {
+  tasks: [],
+  filters: { project: "", assignee: "", priority: "" },
+  ui: { moveMenuFor: null, confirmDeleteFor: null, draggingId: null },
+  nextId: 1
+};
+
+/* ===== Helpers ===== */
+function $(selector) {
+  return document.querySelector(selector);
+}
+
+function escapeHtml(value) {
+  const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return String(value).replace(/[&<>"']/g, (char) => map[char]);
+}
+
+/* Local calendar date as YYYY-MM-DD (not UTC), offset by a number of days */
+function localDate(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function formatDate(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function isOverdue(task) {
+  return task.status !== "Done" && task.dueDate < localDate();
+}
+
+function findTask(id) {
+  return state.tasks.find((task) => task.id === id);
+}
+
+function announce(message) {
+  $("#announcer").textContent = message;
+}
+
+/* ===== Seed data (due dates are relative to today) ===== */
+function seedTasks() {
+  const seeds = [
+    ["Migrate FX pricing service to AWS", "Re-platform the pricing engine and run parallel pricing checks.", "Infrastructure & Cloud", "Infrastructure", "Priya Nair", "High", 21, "In Progress"],
+    ["Patch CVE-2025-XXXX on branch teller VDI", "Roll the vendor patch to the teller desktop image.", "Cybersecurity Uplift", "Cybersecurity", "Marcus Tan", "Critical", -2, "In Progress"],
+    ["UAT sign-off for mobile onboarding release 4.2", "Waiting on business sign-off for the identity verification journey.", "Digital Channels", "Application Development", "Aisha Rahman", "High", -4, "Blocked"],
+    ["Renew core banking vendor support contract", "Commercial terms are with Procurement.", "Vendor Management", "Vendor", "Daniel Lim", "Medium", 12, "Blocked"],
+    ["Design data retention schedule for customer analytics", "Agree retention periods with Compliance.", "Data & Analytics", "Compliance", "Mei Chen", "Medium", 30, "Backlog"],
+    ["Decommission legacy batch scheduler", "Confirm no remaining jobs before shutdown.", "Core Banking Upgrade", "Infrastructure", "Ravi Kumar", "Low", 45, "Backlog"],
+    ["Core ledger upgrade dress rehearsal 1", "Full cutover rehearsal including rollback.", "Core Banking Upgrade", "Application Development", "Sarah Wong", "Critical", -10, "Done"],
+    ["Publish monthly regulatory data quality dashboard", "First release for the data governance forum.", "Data & Analytics", "Data", "Hafiz Ismail", "Low", -3, "Done"]
+  ];
+  seeds.forEach(([title, description, project, category, assignee, priority, offset, status]) => {
+    createTask({ title, description, project, category, assignee, priority, dueDate: localDate(offset), status });
+  });
+}
+
+/* ===== Filtering (pure, does not change state.tasks) ===== */
+function applyFilters() {
+  const { project, assignee, priority } = state.filters;
+  const needle = assignee.trim().toLowerCase();
+  return state.tasks.filter((task) =>
+    (!project || task.project === project) &&
+    (!priority || task.priority === priority) &&
+    (!needle || task.assignee.toLowerCase().includes(needle))
+  );
+}
+
+/* ===== Rendering ===== */
+function renderColumns() {
+  $("#board").innerHTML = STATUSES.map((status, i) => `
+    <section class="column" data-status="${status}" aria-labelledby="col-${i}">
+      <div class="column-head">
+        <h2 id="col-${i}" tabindex="-1">${status}</h2>
+        <span class="badge-count"></span>
+      </div>
+      <ul class="card-list"></ul>
+    </section>`).join("");
+}
+
+function renderCard(task) {
+  const id = escapeHtml(task.id);
+  const overdue = isOverdue(task) ? '<span class="overdue">Overdue</span>' : "";
+  const menuOpen = state.ui.moveMenuFor === task.id;
+  const confirming = state.ui.confirmDeleteFor === task.id;
+
+  const deleteControl = confirming ? `
+    <div class="confirm" role="group" aria-label="Confirm delete ${id}">
+      <strong>Delete?</strong>
+      <button type="button" class="btn btn-small" data-action="confirm-delete">Yes</button>
+      <button type="button" class="btn btn-small" data-action="cancel-delete">No</button>
+    </div>` : "";
+
+  const moveMenu = menuOpen ? `
+    <div class="move-menu" role="group" aria-label="Move ${id} to">
+      ${STATUSES.filter((s) => s !== task.status).map((s) =>
+        `<button type="button" class="btn btn-small" data-action="move-to" data-target="${s}">${s}</button>`
+      ).join("")}
+    </div>` : "";
+
+  return `
+    <li class="card priority-${escapeHtml(task.priority.toLowerCase())}" draggable="true" data-id="${id}" title="${escapeHtml(task.description)}">
+      <div class="card-top">
+        <span class="task-id">${id}</span>
+        <button type="button" class="icon-btn" data-action="ask-delete" aria-label="Delete task ${id}">&times;</button>
+      </div>
+      <h3>${escapeHtml(task.title)}</h3>
+      <p class="meta">${escapeHtml(task.project)}</p>
+      <p class="meta"><span aria-hidden="true">&#128100;</span> <span class="sr-only">Assignee:</span> ${escapeHtml(task.assignee)}</p>
+      <p class="meta"><span aria-hidden="true">&#128197;</span> Due ${escapeHtml(formatDate(task.dueDate))}</p>
+      <div class="tags">
+        <span class="pill">${escapeHtml(task.priority)}</span>
+        <span class="tag">${escapeHtml(task.category)}</span>
+        ${overdue}
+      </div>
+      <div class="card-actions">
+        <button type="button" class="btn btn-small" data-action="toggle-move" aria-expanded="${menuOpen}">Move &#9656;</button>
+      </div>
+      ${moveMenu}
+      ${deleteControl}
+    </li>`;
+}
+
+function renderSummary() {
+  const overdue = state.tasks.filter(isOverdue).length;
+  const items = [`<li><strong>${state.tasks.length}</strong> total</li>`];
+  STATUSES.forEach((status) => {
+    const count = state.tasks.filter((task) => task.status === status).length;
+    items.push(`<li>${status}: <strong>${count}</strong></li>`);
+  });
+  items.push(`<li class="${overdue ? "alert" : ""}">Overdue: <strong>${overdue}</strong></li>`);
+  $("#summary").innerHTML = items.join("");
+}
+
+/* focus: optional selector to restore keyboard focus after the redraw */
+function renderBoard(focus) {
+  const visible = applyFilters();
+  document.querySelectorAll(".column").forEach((column) => {
+    const tasks = visible.filter((task) => task.status === column.dataset.status);
+    column.querySelector(".badge-count").textContent = tasks.length;
+    column.querySelector(".card-list").innerHTML =
+      tasks.map(renderCard).join("") || '<li class="empty">No tasks</li>';
+  });
+  renderSummary();
+
+  const filtered = Object.values(state.filters).some((value) => value.trim());
+  $("#filter-status").textContent = filtered ? `Showing ${visible.length} of ${state.tasks.length} tasks` : "";
+
+  if (focus) {
+    const target = $(focus);
+    if (target) target.focus();
+  }
+}
+
+function cardSelector(id, action) {
+  return `.card[data-id="${id}"] [data-action="${action}"]`;
+}
+
+/* ===== Task actions ===== */
+function createTask(data) {
+  const task = { id: ID_PREFIX + String(state.nextId++).padStart(4, "0"), ...data };
+  state.tasks.push(task);
+  return task;
+}
+
+function addTask(data) {
+  const task = createTask(data);
+  renderBoard();
+  return task;
+}
+
+function moveTask(id, status) {
+  const task = findTask(id);
+  if (!task || !STATUSES.includes(status)) return;
+  state.ui.moveMenuFor = null;
+  if (task.status !== status) {
+    task.status = status;
+    announce(`${task.id} moved to ${status}`);
+  }
+  renderBoard(cardSelector(id, "toggle-move"));
+}
+
+function deleteTask(id) {
+  const task = findTask(id);
+  if (!task) return;
+  const column = STATUSES.indexOf(task.status);
+  state.tasks = state.tasks.filter((item) => item.id !== id);
+  state.ui.confirmDeleteFor = null;
+  renderBoard(`#col-${column}`);
+  announce(`${id} deleted`);
+}
+
+/* ===== Card buttons (delegated, so they survive re-renders) ===== */
+function handleBoardClick(event) {
+  const button = event.target.closest("[data-action]");
+  if (!button) return;
+  const id = button.closest(".card").dataset.id;
+
+  switch (button.dataset.action) {
+    case "toggle-move": {
+      const opening = state.ui.moveMenuFor !== id;
+      state.ui.moveMenuFor = opening ? id : null;
+      state.ui.confirmDeleteFor = null;
+      renderBoard(cardSelector(id, opening ? "move-to" : "toggle-move"));
+      break;
+    }
+    case "move-to":
+      moveTask(id, button.dataset.target);
+      break;
+    case "ask-delete":
+      state.ui.confirmDeleteFor = id;
+      state.ui.moveMenuFor = null;
+      renderBoard(cardSelector(id, "cancel-delete"));
+      break;
+    case "cancel-delete":
+      state.ui.confirmDeleteFor = null;
+      renderBoard(cardSelector(id, "ask-delete"));
+      break;
+    case "confirm-delete":
+      deleteTask(id);
+      break;
+  }
+}
+
+function handleBoardKeydown(event) {
+  if (event.key !== "Escape") return;
+  const { moveMenuFor, confirmDeleteFor } = state.ui;
+  if (!moveMenuFor && !confirmDeleteFor) return;
+  state.ui.moveMenuFor = null;
+  state.ui.confirmDeleteFor = null;
+  renderBoard(moveMenuFor ? cardSelector(moveMenuFor, "toggle-move") : cardSelector(confirmDeleteFor, "ask-delete"));
+}
+
+/* ===== Drag and drop (native HTML5 API) ===== */
+function clearDropTargets() {
+  document.querySelectorAll(".drop-target").forEach((el) => el.classList.remove("drop-target"));
+}
+
+function setUpDragAndDrop() {
+  const board = $("#board");
+
+  board.addEventListener("dragstart", (event) => {
+    const card = event.target.closest(".card");
+    if (!card) return;
+    state.ui.draggingId = card.dataset.id;
+    event.dataTransfer.setData("text/plain", card.dataset.id);
+    event.dataTransfer.effectAllowed = "move";
+    card.classList.add("dragging");
+  });
+
+  board.addEventListener("dragover", (event) => {
+    const column = event.target.closest(".column");
+    if (!column || !state.ui.draggingId) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    if (!column.classList.contains("drop-target")) {
+      clearDropTargets();
+      column.classList.add("drop-target");
+    }
+  });
+
+  board.addEventListener("dragleave", (event) => {
+    const column = event.target.closest(".column");
+    if (column && !column.contains(event.relatedTarget)) column.classList.remove("drop-target");
+  });
+
+  board.addEventListener("drop", (event) => {
+    const column = event.target.closest(".column");
+    if (!column || !state.ui.draggingId) return;
+    event.preventDefault();
+    const id = state.ui.draggingId;
+    state.ui.draggingId = null;
+    clearDropTargets();
+    moveTask(id, column.dataset.status);
+  });
+
+  board.addEventListener("dragend", (event) => {
+    state.ui.draggingId = null;
+    clearDropTargets();
+    const card = event.target.closest(".card");
+    if (card) card.classList.remove("dragging");
+  });
+}
+
+/* ===== Toasts ===== */
+function showToast(message, type = "success") {
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  $("#toasts").appendChild(toast);
+  setTimeout(() => toast.remove(), type === "warning" ? 7000 : 4000);
+}
+
+/* ===== FormSubmit ===== */
+async function notifyNewTask(task) {
+  /* Nothing is sent to the third party until a real address is configured */
+  if (FORMSUBMIT_ENDPOINT.includes("YOUR_EMAIL@example.com")) {
+    throw new Error("FormSubmit endpoint is not configured");
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch(FORMSUBMIT_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        _subject: `[IT PMO] New task ${task.id}: ${task.title}`,
+        _template: "table",
+        _captcha: "false",
+        "Task ID": task.id,
+        Title: task.title,
+        Description: task.description,
+        Project: task.project,
+        Category: task.category,
+        Assignee: task.assignee,
+        Priority: task.priority,
+        "Due Date": task.dueDate,
+        Status: task.status,
+        "Submitted At": new Date().toISOString()
+      })
+    });
+    if (!res.ok) throw new Error(`FormSubmit failed: ${res.status}`);
+    const body = await res.json();
+    /* FormSubmit can answer 200 without delivering */
+    if (String(body.success) === "false") throw new Error(`FormSubmit failed: ${body.message}`);
+    return body;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ===== Add Task form and validation ===== */
+function readForm(form) {
+  const data = Object.fromEntries(new FormData(form));
+  data.title = data.title.trim();
+  data.description = data.description.trim();
+  data.assignee = data.assignee.trim();
+  return data;
+}
+
+function validateTask(data) {
+  const errors = {};
+  if (!data.title) errors.title = "Enter a task title.";
+  else if (data.title.length > 80) errors.title = "Title must be 80 characters or fewer.";
+  if (data.description.length > 500) errors.description = "Description must be 500 characters or fewer.";
+  if (!data.assignee) errors.assignee = "Enter an assignee.";
+  if (!data.dueDate) errors.dueDate = "Enter a complete due date.";
+  else if (data.dueDate < localDate()) errors.dueDate = "Due date must not be in the past.";
+  return errors;
+}
+
+function showErrors(errors) {
+  ["title", "description", "assignee", "dueDate"].forEach((name) => {
+    $(`#e-${name}`).textContent = errors[name] || "";
+    $(`#f-${name}`).setAttribute("aria-invalid", errors[name] ? "true" : "false");
+  });
+  const first = Object.keys(errors)[0];
+  if (first) $(`#f-${first}`).focus();
+}
+
+async function handleSubmit(event) {
+  event.preventDefault();
+  const form = event.target;
+  const button = $("#submit-btn");
+  if (button.disabled) return;
+
+  const data = readForm(form);
+  const errors = validateTask(data);
+  showErrors(errors);
+  if (Object.keys(errors).length) return;
+
+  /* Optimistic update: the card appears before the email is sent */
+  const task = addTask(data);
+  form.reset();
+  $("#f-title").focus();
+  const hidden = !applyFilters().includes(task);
+  showToast(`${task.id} added${hidden ? " (hidden by the current filters)" : ""}.`);
+
+  button.disabled = true;
+  button.textContent = "Sending…";
+  try {
+    await notifyNewTask(task);
+  } catch (error) {
+    console.warn(error.message);
+    showToast("Card added locally — email notification failed", "warning");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Add Task";
+  }
+}
+
+function setFormOpen(open) {
+  $("#task-panel").hidden = !open;
+  $("#layout").classList.toggle("form-open", open);
+  $("#toggle-form").setAttribute("aria-expanded", String(open));
+  if (open) {
+    $("#f-dueDate").min = localDate();
+    $("#f-title").focus();
+  }
+}
+
+/* ===== Init ===== */
+function fillSelect(selector, values, selected, allLabel) {
+  const select = $(selector);
+  if (allLabel) select.add(new Option(allLabel, ""));
+  values.forEach((value) => select.add(new Option(value, value, value === selected, value === selected)));
+}
+
+function setUpFilters() {
+  const inputs = { project: "#filter-project", assignee: "#filter-assignee", priority: "#filter-priority" };
+  Object.entries(inputs).forEach(([key, selector]) => {
+    $(selector).addEventListener("input", (event) => {
+      state.filters[key] = event.target.value;
+      renderBoard();
+    });
+  });
+  $("#clear-filters").addEventListener("click", () => {
+    Object.entries(inputs).forEach(([key, selector]) => {
+      state.filters[key] = "";
+      $(selector).value = "";
+    });
+    renderBoard();
+  });
+}
+
+function init() {
+  fillSelect("#f-project", PROJECTS);
+  fillSelect("#f-category", CATEGORIES);
+  fillSelect("#f-priority", PRIORITIES, "Medium");
+  fillSelect("#f-status", STATUSES, "Backlog");
+  fillSelect("#filter-project", PROJECTS, undefined, "All projects");
+  fillSelect("#filter-priority", PRIORITIES, undefined, "All priorities");
+
+  $("#toggle-form").addEventListener("click", () => setFormOpen($("#task-panel").hidden));
+  $("#close-form").addEventListener("click", () => {
+    setFormOpen(false);
+    $("#toggle-form").focus();
+  });
+  $("#task-form").addEventListener("submit", handleSubmit);
+  $("#board").addEventListener("click", handleBoardClick);
+  $("#board").addEventListener("keydown", handleBoardKeydown);
+
+  setUpFilters();
+  setUpDragAndDrop();
+  renderColumns();
+  seedTasks();
+  renderBoard();
+}
+
+init();
+</script>
+</body>
+</html>
